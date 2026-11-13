@@ -320,6 +320,7 @@ function out = SimulateChain(gncPeriod, sensorPeriods)
 
 		add_line(model, ['Sensors/' num2str(port)], ['Drivers/' num2str(port)]);
 	end
+	add_line(model, 'Sensors/6', 'GNC/1');
 	for entry = {'Drivers', 'GNC'}
 		ports = get_param([model '/' entry{1}], 'PortHandles');
 		for port = 1:numel(ports.Outport)
@@ -347,14 +348,18 @@ function out = SimulateChain(gncPeriod, sensorPeriods)
 	delete_block(reference);
 	delete_block([gnc '/Guidance']);
 	delete_block([gnc '/Attitude Control']);
-	torquePort = get_param([gnc '/ControlTorque_B_Nm'], 'PortHandles');
-	torqueLine = get_param(torquePort.Inport, 'Line');
-	if torqueLine ~= -1
-		delete_line(torqueLine);
+	delete_block([gnc '/ControlAllocation']);
+	set_param([gnc '/GNC Execution Order'], 'NumOutputPorts', '5');
+	commandPort = get_param([gnc '/ActuatorCommand'], 'PortHandles');
+	commandLine = get_param(commandPort.Inport, 'Line');
+	if commandLine ~= -1
+		delete_line(commandLine);
 	end
-	add_block('simulink/Sources/Constant', [gnc '/Zero Control Torque'], ...
-		'Value', 'zeros(3,1)');
-	add_line(gnc, 'Zero Control Torque/1', 'ControlTorque_B_Nm/1');
+	commandFixture = Simulink.Bus.createMATLABStruct('ActuatorCommandBus');
+	assignin(get_param(model, 'ModelWorkspace'), 'commandFixture', commandFixture);
+	add_block('simulink/Sources/Constant', [gnc '/Zero Actuator Command'], ...
+		'Value', 'commandFixture', 'OutDataTypeStr', 'Bus: ActuatorCommandBus');
+	add_line(gnc, 'Zero Actuator Command/1', 'ActuatorCommand/1');
 	referenceState = Simulink.Bus.createMATLABStruct('ReferenceVectorBus');
 	referenceState.sun_I_unit = [1;0;0];
 	referenceState.B_I_T = [1e-5;2e-5;3e-5];

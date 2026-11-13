@@ -13,6 +13,7 @@ rootDirectory = string(rootDirectory);
 paths = [
     rootDirectory
     fullfile(rootDirectory, "src", "analysis")
+    fullfile(rootDirectory, "src", "actuators")
     fullfile(rootDirectory, "src", "config")
     fullfile(rootDirectory, "src", "environment")
     fullfile(rootDirectory, "src", "gnc")
@@ -25,6 +26,7 @@ paths = [
     fullfile(rootDirectory, "src", "sensors")
     fullfile(rootDirectory, "src", "simulink")
     fullfile(rootDirectory, "src", "simulink", "buses")
+    fullfile(rootDirectory, "src", "simulink", "buses", "commands")
     fullfile(rootDirectory, "src", "simulink", "buses", "config")
     fullfile(rootDirectory, "src", "simulink", "buses", "environment")
     fullfile(rootDirectory, "src", "simulink", "buses", "measurements")

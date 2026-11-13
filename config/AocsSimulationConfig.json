@@ -5,6 +5,7 @@
     "spacecraft_geometry.json",
     "orbit_environment.json",
     "dynamics.json",
+    "reaction_wheels.json",
     "sensors.json",
     "gnc.json"
   ],

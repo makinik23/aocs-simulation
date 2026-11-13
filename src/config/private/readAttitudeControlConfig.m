@@ -1,5 +1,5 @@
 function config = readAttitudeControlConfig(gnc)
-% Quaternion PD/PID acceleration gains and ideal body-torque actuator limits.
+% Quaternion PD/PID gains and the PID torque limit used by anti-windup.
 raw = optionalStructField(gnc, "attitude_control");
 config.Enabled = optionalLogicalScalarField(raw, "enabled", ...
     "gnc.attitude_control.enabled", false);

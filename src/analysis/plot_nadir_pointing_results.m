@@ -33,6 +33,7 @@ for k=1:numel(t)
     rateError(k,:) = omegaTrue(k,:) - (C_BD*omegaRef(k,:)')';
 end
 rateError(~referenceValid,:) = NaN;
+% GNC output is a torque command; physical wheel limits are downstream.
 torque = logs.get('tau_control_B_Nm').Values;
 useIntegral = isfield(AOCS.Control,'UseIntegral') && AOCS.Control.UseIntegral;
 controllerName = 'PD';
@@ -45,7 +46,12 @@ if useIntegral, demandName = 'tau_pid_demand_B_Nm'; end
 demand = logs.get(demandName).Values;
 demandRows = rows(demand,3);
 activeAtDemand = resample(active,1,demand.Time(:),'previous') > 0.5;
-saturated = any(abs(demandRows) > AOCS.Control.MaxTorque_Nm + 1e-12,2) & activeAtDemand;
+% Only PID retains a controller limiter, used by its anti-windup loop.
+% SaturationFraction describes that limiter, not reaction-wheel saturation.
+saturated = false(size(activeAtDemand));
+if useIntegral
+    saturated = any(abs(demandRows) > AOCS.Control.MaxTorque_Nm + 1e-12,2) & activeAtDemand;
+end
 if any(activeAtDemand)
     saturationFraction = nnz(saturated)/nnz(activeAtDemand);
 else
@@ -85,7 +91,7 @@ fprintf('LVLH error: %.3f -> %.3f deg; last 60 s max %.3f deg, RMS %.3f deg.\n',
     report.InitialError_deg,report.FinalError_deg,report.TailMaxError_deg,report.TailRmsError_deg);
 fprintf('Final rate error %.5f deg/s; final estimation error %.3f deg.\n', ...
     report.FinalRateError_deg_s,report.FinalEstimationError_deg);
-fprintf('Saturation on %.2f%% of active GNC samples; max demand %.3f uNm, applied %.3f uNm.\n', ...
+fprintf('Controller amplitude limiting on %.2f%% of active GNC samples; max demand %.3f uNm, command %.3f uNm.\n', ...
     100*saturationFraction,1e6*report.MaxAxisDemandTorque_Nm,1e6*report.MaxAxisTorque_Nm);
 if ~options.MakePlots, return; end
 fig = figure('Name',['Nadir pointing - quaternion ' controllerName],'Color','w', ...
@@ -106,8 +112,10 @@ title(caption);
 nexttile; plot(t,rad2deg(rateError)); grid on;
 ylabel('Rate error [deg/s]'); legend('x_B','y_B','z_B');
 nexttile; stairs(torque.Time,1e6*rows(torque,3)); grid on;
-yline(1e6*AOCS.Control.MaxTorque_Nm,':'); yline(-1e6*AOCS.Control.MaxTorque_Nm,':');
-ylabel('Applied torque [uN m]'); legend('x_B','y_B','z_B');
+if useIntegral
+    yline(1e6*AOCS.Control.MaxTorque_Nm,':'); yline(-1e6*AOCS.Control.MaxTorque_Nm,':');
+end
+ylabel('Commanded torque [uN m]'); legend('x_B','y_B','z_B');
 nexttile; stairs(active.Time,double(active.Data(:))); grid on; ylim([-0.1 1.1]);
 ylabel('Control active'); xlabel('Time [s]');
 set(findall(fig,'Type','legend'),'Color','w','TextColor',[.15 .15 .15]);

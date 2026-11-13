@@ -181,6 +181,7 @@ AOCS.Spacecraft.Aerodynamics = aerodynamicsConfig;
 AOCS.Sensors = sensorsConfig;
 AOCS.GNC = gncConfig;
 AOCS.Control = readAttitudeControlConfig(gnc);
+AOCS.Actuators.ReactionWheels = readReactionWheelsConfig(optionalStructField(raw, "actuators"));
 
 AOCS.Initial.q_BI = q_BI;
 AOCS.Initial.euler_BI_0_rad = euler_BI_0_rad;
@@ -211,6 +212,7 @@ AOCS.OrbitConfig = buildOrbitBusConfig(AOCS);
 AOCS.EnvironmentConfig = buildEnvironmentBusConfig(AOCS);
 AOCS.SensorConfig = buildSensorBusConfig(AOCS);
 AOCS.GNCConfig = buildGNCBusConfig(AOCS);
+AOCS.ReactionWheelsConfig = buildReactionWheelsBusConfig(AOCS.Actuators.ReactionWheels);
 AOCS.Raw = raw;
 end
 
