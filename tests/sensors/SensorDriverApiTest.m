@@ -246,7 +246,8 @@ function [out, repeated] = SimulateReads(key, receiptPeriod, readPeriod, stopTim
 
 	add_block('simulink/Ports & Subsystems/Trigger', [access '/Tick'], 'TriggerType', 'function-call');
 	add_block(['aocs_plant/GNC/Sensor Access/' spec.Method], [access '/' spec.Method]);
-	add_block('aocs_plant/GNC/GNC Tick', [model '/GNC Tick'], 'sample_time', readPeriod);
+	add_block('simulink/Ports & Subsystems/Function-Call Generator', ...
+		[model '/GNC Tick'], 'sample_time', readPeriod);
 	add_line(model, 'GNC Tick/1', 'Poll/Trigger');
 
 	LogRead(access, spec, '');
@@ -315,12 +316,25 @@ function out = SimulateChain(gncPeriod, sensorPeriods)
 	add_block('aocs_plant/Sensors', [model '/Sensors']);
 	add_block('aocs_plant/Drivers', [model '/Drivers']);
 	add_block('aocs_plant/GNC', [model '/GNC']);
+	add_block('aocs_plant/Actuators driver', [model '/Actuators driver']);
+	add_line(model, 'Sensors/6', 'GNC/1');
+	add_block('simulink/Ports & Subsystems/Function-Call Generator', ...
+		[model '/Wheel Receipt'], 'sample_time', num2str(gncPeriod, 17), ...
+		'Priority', '10');
+	add_line(model, 'Wheel Receipt/1', 'Actuators driver/1');
+	wheelMeasurement = Simulink.Bus.createMATLABStruct('ReactionWheelsMeasurementBus');
+	assignin(get_param(model, 'ModelWorkspace'), 'wheelMeasurement', wheelMeasurement);
+	add_block('simulink/Sources/Constant', [model '/Wheel Measurement'], ...
+		'Value', 'wheelMeasurement', ...
+		'OutDataTypeStr', 'Bus: ReactionWheelsMeasurementBus');
+	add_line(model, 'Wheel Measurement/1', 'Actuators driver/2');
+	add_block('simulink/Sinks/Terminator', [model '/Wheel Monitor']);
+	add_line(model, 'Actuators driver/1', 'Wheel Monitor/1');
 
 	for port = 1:5
 
 		add_line(model, ['Sensors/' num2str(port)], ['Drivers/' num2str(port)]);
 	end
-	add_line(model, 'Sensors/6', 'GNC/1');
 	for entry = {'Drivers', 'GNC'}
 		ports = get_param([model '/' entry{1}], 'PortHandles');
 		for port = 1:numel(ports.Outport)
@@ -349,7 +363,13 @@ function out = SimulateChain(gncPeriod, sensorPeriods)
 	delete_block([gnc '/Guidance']);
 	delete_block([gnc '/Attitude Control']);
 	delete_block([gnc '/ControlAllocation']);
-	set_param([gnc '/GNC Execution Order'], 'NumOutputPorts', '5');
+	order = [gnc '/GNC Execution Order'];
+	orderPorts = get_param(order, 'PortHandles');
+	delete_line(get_param(orderPorts.Outport(4), 'Line'));
+	delete_line(get_param(orderPorts.Outport(5), 'Line'));
+	set_param(order, 'NumOutputPorts', '4');
+	add_line(gnc, 'GNC Execution Order/3', 'TRIAD Initialization/Trigger');
+	add_line(gnc, 'GNC Execution Order/4', 'State Estimation (MEKF)/Trigger');
 	commandPort = get_param([gnc '/ActuatorCommand'], 'PortHandles');
 	commandLine = get_param(commandPort.Inport, 'Line');
 	if commandLine ~= -1

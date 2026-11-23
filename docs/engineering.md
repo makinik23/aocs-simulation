@@ -98,10 +98,11 @@ that consumes NavigationState directly and generates the
 reference quaternion, angular rate and angular acceleration. Its enabled LVLH
 core waits for a valid current navigation solution. Time validity is owned by
 navigation; guidance checks only `valid` and LVLH geometry. The execution order
-is Sensor Access, Navigation, Reference Vectors, TRIAD, MEKF, Guidance, Control.
+is Sensor Access, Actuator Access, Navigation, Reference Vectors, TRIAD, MEKF,
+Guidance, Attitude Control, ControlAllocation.
 The SGP4 reference path is removed from the operational loop.
-Guidance restoration passed 31 architecture, sensor and PD/PID integration
-tests; evidence is in `results/validation/guidance_restoration_2026-10-11`.
+The historical guidance-restoration campaign passed 31 architecture, sensor
+and attitude-controller integration tests; its evidence remains in `results/validation/guidance_restoration_2026-10-11`.
 
 The six-state EKF uses GCRF position and velocity in SI units. A valid first GNSS
 fix initializes state and covariance. Prediction uses central gravity and J2,
@@ -142,7 +143,8 @@ machine remain separate integration work. Logs `OrbitNavigationStateLog`,
 `OrbitNavigationHealthLog` and `OrbitNavigationBufferLog` expose the execution.
 `OrbitNavigationTest` checks initialization, prediction, correction, diagnostic
 NIS, reset, timing and numerical failures. `OrbitNavigationIntegrationTest`
-checks PD/PID startup, shared orbit metadata, LVLH quaternion/rate geometry and first-sample acceleration
+checks PD startup, shared orbit metadata, LVLH quaternion/rate geometry
+and first-sample acceleration
 in the full plant; it belongs to the FullPlant test profile.
 
 `run_aocs_tests("core")` needs no native compiler or downloaded DTM source.
@@ -164,12 +166,13 @@ Skipped tests remain visible and never count as passes.
 | SEN-03: measurement behavior | `SensorsTest` tag MeasurementModels | Deterministic selected measurement cases; not comprehensive sensor metrology/statistical qualification |
 | GNC-01: reference/init contracts | `AttitudeInitializationTest` tags Configuration, Contracts, Wiring | Typed SGP4/reference/TRIAD contracts; no GNSS or direct truth input to references |
 | GNC-02: SGP4 and TRIAD | `AttitudeInitializationTest` tag Algorithms | Finite moving orbit, known-attitude recovery and collinearity rejection |
+| GNC-03: wheel torque PI | `ReactionWheelTorquePiHarnessTest` | PI on/off net-torque tracking, spin reversal, body-rate projection, held/stale telemetry, torque and speed guards; see the PI harness guide for the isolated verification boundary |
 | ENV-01: native atmosphere | `Dtm2020NativeTest`, `Dtm2020AtmosphereHarnessTest` | CNES frozen density relative tolerance 1e-5; temperatures absolute tolerance 0.002 K |
 | ENV-02: aerodynamic/SRP equations | `SentmanPanelAerodynamicsTest`, `AerodynamicsSinglePlateHarnessTest`, `SolarRadiationPressureTest` | Per-case analytical and frozen reference tolerances in test code |
 | FRM-01: Earth frame transforms | `SentinelPodErfaEciEcefValidationTest` | Sentinel trajectory with independent ERFA/SOFA reference; thresholds in test code |
 | ENV-03: geomagnetics | `SwarmMagneticValidationTest` | Independent reference and measured-field residuals; distinguish model mismatch from sensor error |
 | ORB-01: short-arc propagation sanity | `PlanetDoveOrbitPropagationValidationTest` | 900 s; position max <=25 km, RMS <=10 km, velocity max <=25 m/s |
-| DYN-01: torque-free conservation | `PlantReadinessTest`, `validate_aocs_results` | Energy and angular-momentum-norm drift below JSON limits; missing torque log is an error |
+| DYN-01: torque-free momentum and energy balance | `PlantReadinessTest`, `validate_aocs_results` | Angular-momentum-norm drift and residual of energy change minus net rotor work below JSON limits; constant energy applies only when net rotor work is zero; missing torque log is an error |
 
 Planet OEM is a **predicted ephemeris comparison**, not independent reconstructed
 truth or a measured orbit-accuracy certification. Its current thresholds are
@@ -215,7 +218,9 @@ model utility and changes visual style without changing geometry or signal route
 Only bootstrap, simulation, test and path-setup entry points remain as MATLAB
 files at the repository root.
 `setupAocsPaths` locates the checkout from its own file, so it also works before a
-MATLAB Project is opened. Plotting and result checks live in `src/analysis/`.
+MATLAB Project is opened. Plotting and result checks live in the domain subfolders
+of [`src/analysis/`](../src/analysis/README.md): `logs`, `dynamics`,
+`orbit_environment`, `control`, `estimation`, and `visualization`.
 Generated Simulink files go to `build/simulink/` through session-local
 `Simulink.fileGenControl` settings; source-model layout is independent of this
 filesystem organization.

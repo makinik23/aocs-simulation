@@ -1,12 +1,6 @@
 classdef OrbitNavigationIntegrationTest < matlab.unittest.TestCase
 	% Verify navigation-fed references and controller startup in the full plant.
 
-	properties (TestParameter)
-		controlCase = struct( ...
-			'PD', struct('Name', "PD", 'ActiveLog', "control_active"), ...
-			'PID', struct('Name', "PID", 'ActiveLog', "pid_control_active"))
-	end
-
 	methods (TestClassSetup)
 		function prepareProject(testCase)
 			root = fileparts(fileparts(fileparts(mfilename("fullpath"))));
@@ -16,10 +10,10 @@ classdef OrbitNavigationIntegrationTest < matlab.unittest.TestCase
 	end
 
 	methods (Test, TestTags = ["Integration", "FullPlant"])
-		function referencesShareNavigationAndWaitForGnss(testCase, controlCase)
+		function referencesShareNavigationAndWaitForGnss(testCase)
 			[out, aocs] = run_nadir_pointing_demo( ...
 				InitialError_deg=5, StopTime_s=35, MakePlots=false, ...
-				Controller=controlCase.Name);
+				Controller="PD");
 			nav = out.OrbitNavigationStateLog;
 			reference = out.logsout.get('ReferenceVectors').Values;
 			orbit = out.OrbitReferenceLog;
@@ -27,7 +21,7 @@ classdef OrbitNavigationIntegrationTest < matlab.unittest.TestCase
 			acquisition = aocs.Sensors.GNSS.AcquisitionTime_s;
 			before = t < acquisition;
 			after = t >= acquisition;
-			active = out.logsout.get(controlCase.ActiveLog).Values;
+			active = out.logsout.get("control_active").Values;
 			torque = out.logsout.get('tau_control_B_Nm').Values;
 			torqueRows = loggedSignalMatrix(torque.Data, 3, torque.Name);
 			alpha = out.logsout.get('alpha_ref_DI_D_rad_s2').Values;

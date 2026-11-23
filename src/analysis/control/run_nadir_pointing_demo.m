@@ -5,9 +5,7 @@ arguments
     options.InitialError_deg (1,1) double {mustBeFinite,mustBeNonnegative} = 90
     options.StopTime_s (1,1) double {mustBeFinite,mustBePositive} = 600
     options.DisturbancesEnabled (1,1) logical = true
-    options.Controller (1,1) string {mustBeMember(options.Controller,["PD","PID"])} = "PD"
-    options.PIDGains double {mustBeFinite,mustBePositive} = []
-    options.AntiWindupTime_s double {mustBeFinite,mustBePositive} = []
+    options.Controller (1,1) string {mustBeMember(options.Controller,"PD")} = "PD"
     options.InitialErrorAxis (3,1) double {mustBeFinite} = [1;1;1]
     options.InitialRateError_deg_s (3,1) double {mustBeFinite} = zeros(3,1)
     options.MakePlots (1,1) logical = true
@@ -58,30 +56,9 @@ end
 raw.simulation.start_time_s = 0;
 raw.simulation.stop_time_s = options.StopTime_s;
 raw.environment.disturbances.enabled = options.DisturbancesEnabled;
-raw.gnc.attitude_control.use_integral = options.Controller == "PID";
-
-if ~isempty(options.PIDGains)
-    assert(options.Controller=="PID" && isvector(options.PIDGains) && numel(options.PIDGains)==3, ...
-        'PIDGains must be [Kp Kd Ki] and requires Controller="PID".');
-    raw.gnc.attitude_control.pid_kp_s2 = options.PIDGains(1);
-    raw.gnc.attitude_control.pid_kd_s = options.PIDGains(2);
-    raw.gnc.attitude_control.ki_s3 = options.PIDGains(3);
-end
-
-if ~isempty(options.AntiWindupTime_s)
-    assert(isscalar(options.AntiWindupTime_s),'AntiWindupTime_s must be scalar.');
-    raw.gnc.attitude_control.anti_windup_time_s = options.AntiWindupTime_s;
-end
-
 if ~options.DisturbancesEnabled
     raw.results.file = 'aocs_nadir_pointing_no_disturbances.mat';
     raw.mission.name = 'quaternion_pd_nadir_no_disturbances';
-end
-
-if options.Controller == "PID"
-    [~,name,extension] = fileparts(raw.results.file);
-    raw.results.file = [char(name) '_pid' char(extension)];
-    raw.mission.name = [char(raw.mission.name) '_integral_feedback'];
 end
 
 % The archived configuration contains the complete resolved experiment.

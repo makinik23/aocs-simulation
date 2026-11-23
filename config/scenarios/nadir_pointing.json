@@ -16,14 +16,8 @@
     },
     "attitude_control": {
       "enabled": true,
-      "use_integral": false,
       "kp_s2": 0.0004,
-      "kd_s": 0.04,
-      "pid_kp_s2": 0.0039239999999999995,
-      "pid_kd_s": 0.14625,
-      "ki_s3": 8.0999999999999987E-6,
-      "anti_windup_time_s": 150,
-      "max_torque_Nm": 2E-5
+      "kd_s": 0.04
     }
   }
 }

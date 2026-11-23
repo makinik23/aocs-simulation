@@ -90,7 +90,8 @@ function [out, fixture, prior, repeated] = simulateInitialization(valid)
 	e = [model '/Estimator'];
 
 	add_block('aocs_plant/GNC/State Estimation (MEKF)', e);
-	add_block('aocs_plant/GNC/GNC Tick', [model '/Tick']);
+	add_block('simulink/Ports & Subsystems/Function-Call Generator', [model '/Tick'], ...
+		'sample_time', '0.1');
 	add_line(model, 'Tick/1', 'Estimator/Trigger');
 
 	fixture.Time = (0:0.1:0.5)';

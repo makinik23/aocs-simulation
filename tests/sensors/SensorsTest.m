@@ -559,8 +559,9 @@ classdef SensorsTest < matlab.unittest.TestCase
 			testCase.verifyBusInputName(busAssembly, 2, "Magnetometer");
 			testCase.verifyBusInputName(busAssembly, 3, "CoarseSunSensors");
 			testCase.verifyBusInputName(busAssembly, 4, "GNSS");
-			testCase.verifyEmpty(find_system(testCase.ModelName + "/GNC", ...
-				"SearchDepth", 1, "BlockType", "Inport"));
+			gncInports = find_system(testCase.ModelName + "/GNC", ...
+				"SearchDepth", 1, "BlockType", "Inport");
+			testCase.verifyEqual(string(get_param(gncInports, "Name")), "GncTick");
 
 			callers = find_system(testCase.ModelName + "/GNC/Sensor Access", ...
 				"SearchDepth", 1, "BlockType", "FunctionCaller");

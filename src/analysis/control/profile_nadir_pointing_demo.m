@@ -11,7 +11,7 @@ function [report, runDirectory] = profile_nadir_pointing_demo(options)
 arguments
     options.StopTime_s (1,1) double {mustBeFinite,mustBePositive} = 120
     options.WarmRuns (1,1) double {mustBeInteger,mustBePositive} = 3
-    options.Controller (1,1) string {mustBeMember(options.Controller,["PD","PID"])} = "PD"
+    options.Controller (1,1) string {mustBeMember(options.Controller,"PD")} = "PD"
     options.InitialError_deg (1,1) double {mustBeFinite,mustBeNonnegative} = 90
     options.RenderPlot (1,1) logical = true
     % Internal entry point used by the isolated solver-profiling process.
