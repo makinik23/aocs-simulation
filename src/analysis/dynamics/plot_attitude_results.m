@@ -1,7 +1,8 @@
 function figures = plot_attitude_results(resultsFile)
 % Description:
 %   Loads the latest simulation result and plots attitude body rates,
-%   quaternion, Euler angles, rotational energy, and angular momentum norm.
+%   quaternion, Euler angles, total rotational energy, and total angular
+%   momentum norm. Saved configuration defines the original plant geometry.
 %
 % Arguments:
 %   resultsFile - Optional MAT-file containing simulation output variable out.
@@ -11,20 +12,26 @@ function figures = plot_attitude_results(resultsFile)
 
 projectRoot = setupAocsPaths();
 
-AOCS = loadAocsSimulationConfig(fullfile(projectRoot, "config", "AocsSimulationConfig.json"), projectRoot);
-
 if nargin < 1 || strlength(string(resultsFile)) == 0
-    resultsFile = AOCS.Results.File;
+    currentAOCS = loadAocsSimulationConfig(fullfile(projectRoot, "config", "AocsSimulationConfig.json"), projectRoot);
+    resultsFile = currentAOCS.Results.File;
 end
 
-load(resultsFile, "out");
+loaded = load(resultsFile);
+out = loaded.out;
+if isfield(loaded, "AOCS")
+    AOCS = loaded.AOCS;
+else
+    error("AOCS:Analysis:MissingConfiguration", ...
+        "Attitude plots require the AOCS configuration saved with the results.");
+end
 
 state = extractAocsState(out);
 disp("Using AOCS state bus: " + state.Source)
 
 t = state.omega_b.Time;
 omegaData = loggedSignalMatrix(state.omega_b.Data, 3, "omega_b");
-invariants = computeAocsInvariants(omegaData, AOCS.Spacecraft.I_B);
+invariants = computeLoggedAocsInvariants(out, AOCS, state);
 
 figures = gobjects(5, 1);
 

@@ -10,10 +10,8 @@ together flight dynamics simulation and GNC algorithms for a 3U CubeSat.
     - Sun and Moon third-body gravity.
     - Aerodynamic drag based on DTM2020 and Sentman free-molecular flow.
     - Lumped constant-area SRP with Earth-Moon dual-cone eclipse shadowing.
-- Rotational dynamics:
-    - I * omega_dot = M_total - omega × (I * omega)
-    - q_dot = 0.5 * Omega(omega) * q
-
+- Attitude dynamics:
+    - Euler's equation of motion with external torques and quaternion kinematic equation.
     External torques include gravity gradient, residual magnetic moment, SRP
     and aerodynamics.
 - Configuration scenarios for repeatable mission cases and disturbance studies.
@@ -62,12 +60,7 @@ setupAocsPaths;
 [out, config, runDirectory, report] = run_nadir_pointing_demo;
 ```
 
-This plots true/estimated reference tracking, rate error, applied torque and
-control availability. See [nadir pointing](docs/nadir_pointing.md) for the
-controller blocks, gains, assumptions and replay commands.
-
-Generated files and reports remain local in `build/`, `results/` and
-`test-results/`. See [getting started](docs/getting_started.md) for native
+See [getting started](docs/getting_started.md) for native
 dependencies, platform support and troubleshooting.
 
 ## Configuration
@@ -79,18 +72,17 @@ config/simulation.json
 config/spacecraft_geometry.json
 config/orbit_environment.json
 config/dynamics.json
+config/reaction_wheels.json
 config/sensors.json
 config/gnc.json
 ```
-
-Scenarios in `config/scenarios/` override only what changes between experiments.
 
 ## DTM2020 Setup
 
 `bootstrapAocs("full")` obtains the pinned DTM2020 source when needed and builds
 the native library locally. It does not overwrite an existing modified checkout.
 See [getting started](docs/getting_started.md) for compiler setup and the explicit
-Apple-silicon Command Line Tools fallback.
+Apple silicon Command Line Tools fallback.
 
 ## Tests
 
@@ -106,7 +98,7 @@ run_aocs_tests("full")
 External validation uses Sentinel-1A precise orbit products for ECI/ECEF
 transformations, Swarm A magnetic-field data and optional Planet Dove 3U
 **predicted** OEM states for orbit propagation. Longer Planet Dove arcs require
-explicit opt-in. Missing optional cases are skipped, not passed.
+explicit opt-in.
 
 Validation data and harnesses live in `validation/` and `tests/harnesses/`.
 More detail:

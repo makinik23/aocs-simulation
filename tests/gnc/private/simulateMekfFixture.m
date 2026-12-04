@@ -21,7 +21,8 @@ function s = simulateMekfFixture(f)
 	e=[m '/Estimator'];
 
 	add_block('aocs_plant/GNC/State Estimation (MEKF)',e);
-	add_block('aocs_plant/GNC/GNC Tick',[m '/Tick']);
+	add_block('simulink/Ports & Subsystems/Function-Call Generator',[m '/Tick'], ...
+		'sample_time','0.1');
 	add_line(m,'Tick/1','Estimator/Trigger');
 
 	ws=get_param(m,'ModelWorkspace');

@@ -29,7 +29,8 @@ Project startup prepares paths and bus definitions. `bootstrapAocs` also prepare
 the interactive default configuration. Opening the project does not load a
 scenario, fetch dependencies, compile or run simulations.
 The startup function lives in `tools/project/`; its location is registered in the
-project metadata. Plotting and result validation live in `src/analysis/`, and
+project metadata. Plotting and result validation live in the domain subfolders of
+[`src/analysis/`](../src/analysis/README.md), and
 `aocsDoctor` lives in `tools/diagnostics/`. Opening the project (or calling `setupAocsPaths`
 from the root) makes these functions available under their existing names.
 Without the project UI, run these commands from the cloned repository root:

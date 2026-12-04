@@ -32,6 +32,22 @@ AOCS_DTM2020_CoefficientFile = char(fullfile(projectRoot, "third_party", ...
     "dtm2020", "upstream", "data", "DTM_2020_F107_Kp.dat"));
 
 AOCS = loadAocsSimulationConfig(configFile, projectRoot);
+if numel(AOCS.ReactionWheelsConfig.Wheels) ~= 3
+    error("AOCS:Simulink:InvalidReactionWheelCount", ...
+        "ReactionWheelsConfigBus requires exactly three configured wheels; received %d.", ...
+        numel(AOCS.ReactionWheelsConfig.Wheels));
+end
+% I_B already includes the locked rotors. A physically consistent split must
+% leave a positive-definite effective inertia; disabled drives still exist.
+axes_B = reactionWheelAxes(AOCS.ReactionWheelsConfig, true);
+nominalAxes_B = reactionWheelAxes(AOCS.ReactionWheelsConfig, false);
+spinInertia = [AOCS.ReactionWheelsConfig.Wheels.spin_inertia_kg_m2];
+effectiveInertia_B = AOCS.Spacecraft.I_B - axes_B * diag(spinInertia) * axes_B.';
+[~, inertiaStatus] = chol(effectiveInertia_B);
+if inertiaStatus ~= 0 || rcond(nominalAxes_B) < 1e-10
+    error("AOCS:Simulink:InvalidReactionWheelCoupling", ...
+        "Total locked I_B must leave positive-definite effective inertia, and nominal wheel axes must span three dimensions.");
+end
 createAocsBuses();
 
 AOCS_Config = Simulink.Parameter(AOCS.Config);
@@ -54,6 +70,11 @@ AOCS_SensorConfig.DataType = "Bus: SensorConfigBus";
 AOCS_SensorConfig.CoderInfo.StorageClass = "Auto";
 AOCS_SensorConfig.Description = "AOCS sensor configuration loaded from JSON";
 
+AOCS_ReactionWheelsConfig = Simulink.Parameter(AOCS.ReactionWheelsConfig);
+AOCS_ReactionWheelsConfig.DataType = "Bus: ReactionWheelsConfigBus";
+AOCS_ReactionWheelsConfig.CoderInfo.StorageClass = "Auto";
+AOCS_ReactionWheelsConfig.Description = "ReactionWheels plant configuration loaded from JSON";
+
 AOCS_GNCConfig = Simulink.Parameter(AOCS.GNCConfig);
 AOCS_GNCConfig.DataType = "Bus: GNCConfigBus";
 AOCS_GNCConfig.CoderInfo.StorageClass = "Auto";
@@ -69,6 +90,7 @@ variables = struct("AOCS", AOCS, "AOCS_Config", AOCS_Config, ...
     "AOCS_OrbitConfig", AOCS_OrbitConfig, ...
     "AOCS_EnvironmentConfig", AOCS_EnvironmentConfig, ...
     "AOCS_SensorConfig", AOCS_SensorConfig, ...
+    "AOCS_ReactionWheelsConfig", AOCS_ReactionWheelsConfig, ...
     "AOCS_GNCConfig", AOCS_GNCConfig, ...
     "AOCS_NavigationConfig", AOCS_NavigationConfig, ...
     "AOCS_DTM2020_CoefficientFile", AOCS_DTM2020_CoefficientFile);

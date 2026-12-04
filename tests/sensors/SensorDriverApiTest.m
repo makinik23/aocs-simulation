@@ -246,7 +246,8 @@ function [out, repeated] = SimulateReads(key, receiptPeriod, readPeriod, stopTim
 
 	add_block('simulink/Ports & Subsystems/Trigger', [access '/Tick'], 'TriggerType', 'function-call');
 	add_block(['aocs_plant/GNC/Sensor Access/' spec.Method], [access '/' spec.Method]);
-	add_block('aocs_plant/GNC/GNC Tick', [model '/GNC Tick'], 'sample_time', readPeriod);
+	add_block('simulink/Ports & Subsystems/Function-Call Generator', ...
+		[model '/GNC Tick'], 'sample_time', readPeriod);
 	add_line(model, 'GNC Tick/1', 'Poll/Trigger');
 
 	LogRead(access, spec, '');
@@ -315,6 +316,20 @@ function out = SimulateChain(gncPeriod, sensorPeriods)
 	add_block('aocs_plant/Sensors', [model '/Sensors']);
 	add_block('aocs_plant/Drivers', [model '/Drivers']);
 	add_block('aocs_plant/GNC', [model '/GNC']);
+	add_block('aocs_plant/Actuators driver', [model '/Actuators driver']);
+	add_line(model, 'Sensors/6', 'GNC/1');
+	add_block('simulink/Ports & Subsystems/Function-Call Generator', ...
+		[model '/Wheel Receipt'], 'sample_time', num2str(gncPeriod, 17), ...
+		'Priority', '10');
+	add_line(model, 'Wheel Receipt/1', 'Actuators driver/1');
+	wheelMeasurement = Simulink.Bus.createMATLABStruct('ReactionWheelsMeasurementBus');
+	assignin(get_param(model, 'ModelWorkspace'), 'wheelMeasurement', wheelMeasurement);
+	add_block('simulink/Sources/Constant', [model '/Wheel Measurement'], ...
+		'Value', 'wheelMeasurement', ...
+		'OutDataTypeStr', 'Bus: ReactionWheelsMeasurementBus');
+	add_line(model, 'Wheel Measurement/1', 'Actuators driver/2');
+	add_block('simulink/Sinks/Terminator', [model '/Wheel Monitor']);
+	add_line(model, 'Actuators driver/1', 'Wheel Monitor/1');
 
 	for port = 1:5
 
@@ -347,14 +362,24 @@ function out = SimulateChain(gncPeriod, sensorPeriods)
 	delete_block(reference);
 	delete_block([gnc '/Guidance']);
 	delete_block([gnc '/Attitude Control']);
-	torquePort = get_param([gnc '/ControlTorque_B_Nm'], 'PortHandles');
-	torqueLine = get_param(torquePort.Inport, 'Line');
-	if torqueLine ~= -1
-		delete_line(torqueLine);
+	delete_block([gnc '/ControlAllocation']);
+	order = [gnc '/GNC Execution Order'];
+	orderPorts = get_param(order, 'PortHandles');
+	delete_line(get_param(orderPorts.Outport(4), 'Line'));
+	delete_line(get_param(orderPorts.Outport(5), 'Line'));
+	set_param(order, 'NumOutputPorts', '4');
+	add_line(gnc, 'GNC Execution Order/3', 'TRIAD Initialization/Trigger');
+	add_line(gnc, 'GNC Execution Order/4', 'State Estimation (MEKF)/Trigger');
+	commandPort = get_param([gnc '/ActuatorCommand'], 'PortHandles');
+	commandLine = get_param(commandPort.Inport, 'Line');
+	if commandLine ~= -1
+		delete_line(commandLine);
 	end
-	add_block('simulink/Sources/Constant', [gnc '/Zero Control Torque'], ...
-		'Value', 'zeros(3,1)');
-	add_line(gnc, 'Zero Control Torque/1', 'ControlTorque_B_Nm/1');
+	commandFixture = Simulink.Bus.createMATLABStruct('ActuatorCommandBus');
+	assignin(get_param(model, 'ModelWorkspace'), 'commandFixture', commandFixture);
+	add_block('simulink/Sources/Constant', [gnc '/Zero Actuator Command'], ...
+		'Value', 'commandFixture', 'OutDataTypeStr', 'Bus: ActuatorCommandBus');
+	add_line(gnc, 'Zero Actuator Command/1', 'ActuatorCommand/1');
 	referenceState = Simulink.Bus.createMATLABStruct('ReferenceVectorBus');
 	referenceState.sun_I_unit = [1;0;0];
 	referenceState.B_I_T = [1e-5;2e-5;3e-5];

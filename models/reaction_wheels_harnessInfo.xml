@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<HarnessInformation>
+  <Harness>
+    <P Name="Name">ReactionWheelsHarness</P>
+    <P Name="Description">Persistent three-wheel physical plant verification with a free rigid body.</P>
+    <P Name="CreatedBy">juliankazmierski</P>
+    <P Name="CreatedOn">Sun Nov 22 20:23:04 2026</P>
+    <P Name="ModifiedBy">juliankazmierski</P>
+    <P Name="LastSaved">Mon Nov 23 17:19:16 2026</P>
+    <P Name="Owner">bd</P>
+    <P Name="OwnerType">BD_HARNESS</P>
+    <P Name="OwnerPath">.</P>
+    <P Name="Directory"/>
+    <P Name="FileName">ReactionWheelsHarness.slx</P>
+    <P Name="SavedVersion">25.1</P>
+    <P Name="HarnessUUID">8c57410b-3619-4cd0-819f-ee2dd9a227b5</P>
+    <P Name="HarnessConnectionsMap">0,1|0,1,2,3|0,0,0,0||</P>
+    <P Name="VerificationMode">0</P>
+    <P Name="HarnessOwnerCheckSum">0,0,0,0</P>
+    <P Name="RebuildOnOpen">false</P>
+    <P Name="RebuildModelData">false</P>
+    <P Name="Graphical">true</P>
+    <P Name="DriveFcnCallWithTS">true</P>
+    <P Name="ScheduleInitTermReset">false</P>
+    <P Name="AutoShapeInputs">false</P>
+    <P Name="SLDVCompatible">no</P>
+    <P Name="SynchronizationMode">1</P>
+    <P Name="IsImported">false</P>
+    <P Name="PostRebuildCB"/>
+    <P Name="IsCodeContext">false</P>
+    <P Name="SchedulerBlock">1</P>
+    <P Name="SourceTypeString">Inport</P>
+    <P Name="SinkTypeString">Outport</P>
+    <P Name="CustomSourcePath"/>
+    <P Name="CustomSinkPath"/>
+    <P Name="BlockSIDs">8|16|0|0|0|0|0</P>
+    <P Name="OpenGraphs">||||ReactionWheelsHarness</P>
+    <P Name="ExistingBuildFolder"/>
+    <P Name="FunctionInterfaceName"/>
+    <P Name="SysArchSUTModel"/>
+  </Harness>
+  <ModelMetadata>
+    <P Name="ModelUUID">a3b648c4-9be4-4e73-a92b-6da47a59e98e</P>
+    <P Name="OwnerBDName">reaction_wheels</P>
+  </ModelMetadata>
+</HarnessInformation>

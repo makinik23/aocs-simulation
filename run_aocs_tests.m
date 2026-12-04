@@ -12,7 +12,7 @@ import matlab.unittest.TestSuite
 import matlab.unittest.TestRunner
 import matlab.unittest.plugins.XMLPlugin
 if profile == "core"
-    folders = ["tests/sensors", "tests/gnc", "tests/infrastructure"];
+    folders = ["tests/sensors", "tests/gnc", "tests/infrastructure", "tests/actuators"];
     suite = TestSuite.fromFolder(fullfile(root, folders(1)));
     for folder = folders(2:end)
         suite = [suite, TestSuite.fromFolder(fullfile(root, folder))]; %#ok<AGROW>

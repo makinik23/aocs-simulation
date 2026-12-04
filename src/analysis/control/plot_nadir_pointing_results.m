@@ -33,24 +33,14 @@ for k=1:numel(t)
     rateError(k,:) = omegaTrue(k,:) - (C_BD*omegaRef(k,:)')';
 end
 rateError(~referenceValid,:) = NaN;
+% GNC output is a torque command; physical wheel limits are downstream.
 torque = logs.get('tau_control_B_Nm').Values;
-useIntegral = isfield(AOCS.Control,'UseIntegral') && AOCS.Control.UseIntegral;
 controllerName = 'PD';
-if useIntegral, controllerName = 'PID'; end
-activeName = 'control_active';
-if useIntegral, activeName = 'pid_control_active'; end
-active = logs.get(activeName).Values;
-demandName = 'tau_demand_B_Nm';
-if useIntegral, demandName = 'tau_pid_demand_B_Nm'; end
-demand = logs.get(demandName).Values;
+active = logs.get('control_active').Values;
+demand = logs.get('tau_demand_B_Nm').Values;
 demandRows = rows(demand,3);
-activeAtDemand = resample(active,1,demand.Time(:),'previous') > 0.5;
-saturated = any(abs(demandRows) > AOCS.Control.MaxTorque_Nm + 1e-12,2) & activeAtDemand;
-if any(activeAtDemand)
-    saturationFraction = nnz(saturated)/nnz(activeAtDemand);
-else
-    saturationFraction = 0;
-end
+% Compatibility field: PD has no controller torque limiter. Wheel limits act downstream.
+saturationFraction = 0;
 tail = t >= max(t(1),t(end)-60) & referenceValid;
 initialError = NaN;
 firstReferenceTime = NaN;
@@ -85,8 +75,8 @@ fprintf('LVLH error: %.3f -> %.3f deg; last 60 s max %.3f deg, RMS %.3f deg.\n',
     report.InitialError_deg,report.FinalError_deg,report.TailMaxError_deg,report.TailRmsError_deg);
 fprintf('Final rate error %.5f deg/s; final estimation error %.3f deg.\n', ...
     report.FinalRateError_deg_s,report.FinalEstimationError_deg);
-fprintf('Saturation on %.2f%% of active GNC samples; max demand %.3f uNm, applied %.3f uNm.\n', ...
-    100*saturationFraction,1e6*report.MaxAxisDemandTorque_Nm,1e6*report.MaxAxisTorque_Nm);
+fprintf('PD torque demand %.3f uNm; command %.3f uNm. Reaction-wheel limits act downstream.\n', ...
+    1e6*report.MaxAxisDemandTorque_Nm,1e6*report.MaxAxisTorque_Nm);
 if ~options.MakePlots, return; end
 fig = figure('Name',['Nadir pointing - quaternion ' controllerName],'Color','w', ...
     'Position',[100 80 1100 800],'DefaultAxesColor','w', ...
@@ -97,17 +87,12 @@ tiledlayout(4,1,'TileSpacing','compact');
 nexttile; plot(t,angleTrue,t,angleEst,'--'); grid on;
 ylabel('Attitude error [deg]'); legend('Truth vs reference','MEKF vs reference');
 kp=AOCS.Control.Kp_s2; kd=AOCS.Control.Kd_s;
-if useIntegral && isfield(AOCS.Control,'PIDKp_s2')
-    kp=AOCS.Control.PIDKp_s2; kd=AOCS.Control.PIDKd_s;
-end
 caption=sprintf('Quaternion %s, Kp = %.4g s^{-2}, Kd = %.4g s^{-1}',controllerName,kp,kd);
-if useIntegral, caption=[caption sprintf(', Ki = %.4g s^{-3}',AOCS.Control.Ki_s3)]; end
 title(caption);
 nexttile; plot(t,rad2deg(rateError)); grid on;
 ylabel('Rate error [deg/s]'); legend('x_B','y_B','z_B');
 nexttile; stairs(torque.Time,1e6*rows(torque,3)); grid on;
-yline(1e6*AOCS.Control.MaxTorque_Nm,':'); yline(-1e6*AOCS.Control.MaxTorque_Nm,':');
-ylabel('Applied torque [uN m]'); legend('x_B','y_B','z_B');
+ylabel('Commanded torque [uN m]'); legend('x_B','y_B','z_B');
 nexttile; stairs(active.Time,double(active.Data(:))); grid on; ylim([-0.1 1.1]);
 ylabel('Control active'); xlabel('Time [s]');
 set(findall(fig,'Type','legend'),'Color','w','TextColor',[.15 .15 .15]);

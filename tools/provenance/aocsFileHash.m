@@ -6,8 +6,12 @@ if fid < 0
 end
 cleanup = onCleanup(@() fclose(fid));
 digest = java.security.MessageDigest.getInstance('SHA-256');
-while ~feof(fid)
-    digest.update(fread(fid, 1048576, '*uint8'));
+while true
+    chunk = fread(fid, 1048576, '*uint8');
+    if isempty(chunk)
+        break;
+    end
+    digest.update(chunk);
 end
 bytes = typecast(digest.digest(), 'uint8');
 hash = string(lower(reshape(dec2hex(bytes, 2).', 1, [])));

@@ -211,7 +211,7 @@ classdef AttitudeInitializationTest < matlab.unittest.TestCase
 			referenceInports = find_system(references, ...
 				"SearchDepth", 1, "BlockType", "Inport");
 
-			testCase.verifyEmpty(gncInports);
+			testCase.verifyEqual(string(get_param(gncInports, "Name")), "GncTick");
 			testCase.verifyNumElements(referenceInports, 3);
 			testCase.verifyNumElements(find_system(references, ...
 				"SearchDepth", 1, "BlockType", "Outport"), 3);
@@ -254,17 +254,30 @@ classdef AttitudeInitializationTest < matlab.unittest.TestCase
 			testCase.verifyNumElements(find_system(guidance, ...
 				"SearchDepth", 1, "BlockType", "TriggerPort"), 1);
 			splitPorts = get_param(gnc + "/GNC Execution Order", "PortHandles");
-			testCase.verifyNumElements(splitPorts.Outport, 7);
-			expectedOrder = ["Sensor Access", ...
+			testCase.verifyNumElements(splitPorts.Outport, 8);
+			tickPorts = get_param(gnc + "/GncTick", "PortHandles");
+			tickLine = get_param(splitPorts.Inport(1), "Line");
+			testCase.verifyEqual(get_param(tickLine, "SrcPortHandle"), tickPorts.Outport(1));
+			expectedOrder = ["Function-Call Split", ...
 				"Orbit Determination & Navigation", "Onboard Reference Vectors", ...
 				"TRIAD Initialization", "State Estimation (MEKF)", ...
-				"Guidance", "Attitude Control"];
-			for index = 1:7
+				"Guidance", "Attitude Control", "ControlAllocation"];
+			for index = 1:numel(expectedOrder)
 				line = get_param(splitPorts.Outport(index), "Line");
 				destination = get_param(line, "DstBlockHandle");
 				testCase.verifyNumElements(destination, 1);
-				testCase.verifyEqual(string(get_param(destination, "Name")), ...
+				testCase.verifyEqual(regexprep(string(get_param(destination, "Name")), ...
+					"\s+", " "), ...
 					expectedOrder(index));
+			end
+			accessSplit = get_param(gnc + "/Function-Call Split", "PortHandles");
+			accessOrder = ["Sensor Access", "Actuator Access"];
+			for index = 1:2
+				line = get_param(accessSplit.Outport(index), "Line");
+				destination = get_param(line, "DstBlockHandle");
+				testCase.verifyNumElements(destination, 1);
+				testCase.verifyEqual(string(get_param(destination, "Name")), ...
+					accessOrder(index));
 			end
 			controlPorts = get_param(gnc + "/Attitude Control", "PortHandles");
 			for name = ["QuaternionReference", "OmegaReference", "AlphaReference"]
